@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorriso & CIA - Agendamento Online</title>
+    <style>
+        /* --- CSS: Estilos Gerais --- */
+        :root {
+            --primary-color: #00bcd4; /* Azul Claro */
+            --secondary-color: #006064; /* Azul Escuro */
+            --bg-color: #e0f7fa;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--secondary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .step {
+            display: none; /* Esconde os passos inicialmente */
+            animation: fadeIn 0.5s;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        label {
+            display:-bottom: 0.5rem;
+ block;
+            margin            color: var(--text-color);
+            font-weight: bold;
+        }
+
+        select, input, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        button.secondary {
+            background-color: #999;
+            margin-top: 10px;
+        }
+
+        /* --- Grade de Horários --- */
+        .time-slots {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .slot-btn {
+            background: #f0f0f0;
+            color: #333;
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .slot-btn.selected {
+            background-color: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+        }
+
+        .slot-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #eee;
+            text-decoration: line-through;
+        }
+
+        .summary {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Sorriso & CIA <br><span style="font-size: 0.6em; color: #666;">Agendamento Online</span></h1>
+
+    <form id="bookingForm">
+        
+        <!-- PASSO 1: Escolha o Serviço -->
+        <div class="step active" id="step1">
+            <h3>1. Qual atendimento deseja?</h3>
+            <select id="service" required>
+                <option value="">Selecione um serviço...</option>
+                <option value="limpeza">Limpeza Dental (R$ 150)</option>
+                <option value="consulta">Consulta de Avaliação (Grátis)</option>
+                <option value="clareamento">Clareamento (R$ 800)</option>
+                <option value="canal">Tratamento de Canal (R$ 600)</option>
+            </select>
+            <button type="button" onclick="nextStep(2)">Próximo</button>
+        </div>
+
+        <!-- PASSO 2: Escolha Data e Hora -->
+        <div class="step" id="step2">
+            <h3>2. Escolha o melhor horário</h3>
+            
+            <label for="date">Data:</label>
+            <input type="date" id="date" required>
+
+            <label>Horários Disponíveis:</label>
+            <div class="time-slots" id="timeSlots">
+                <!-- Os botões de horário serão gerados pelo JS -->
+                <p style="font-size: 0.9em; color: #666;">Selecione uma data primeiro.</p>
+            </div>
+
+            <div id="selectedTimeDisplay" style="margin-bottom: 15px; font-weight: bold; color: var(--secondary-color);"></div>
+
+            <button type="button" onclick="nextStep(3)" id="btnStep2" disabled>Próximo</button>
+            <button type="button" class="secondary" onclick="nextStep(1)">Voltar</button>
+        </div>
+
+        <!-- PASSO 3: Dados do Paciente -->
+        <div class="step" id="step3">
+            <h3>3. Seus dados</h3>
+            <label>Nome Completo:</label>
+            <input type="text" id="name" placeholder="Seu nome" required>
+            
+            <label>Telefone:</label>
+            <input type="tel" id="phone" placeholder="(00) 00000-0000" required>
+
+            <label>Observações (Opcional):</label>
+            <input type="text" id="obs" placeholder="Algum problema específico?">
+
+            <button type="submit" onclick="submitForm(event)">Confirmar Agendamento</button>
+            <button type="button" class="secondary" onclick="nextStep(2)">Voltar</button>
+        </div>
+
+        <!-- PASSO 4: Sucesso -->
+        <div class="step" id="step4">
+            <div style="text-align: center;">
+                <h2 style="color: green;">Agendamento Confirmado!</h2>
+                <p>Obrigado, <span id="confirmName"></span>.</p>
+                <div class="summary">
+                    <p><strong>Serviço:</strong> <span id="confirmService"></span></p>
+                    <p><strong>Data:</strong> <span id="confirmDate"></span></p>
+                    <p><strong>Horário:</strong> <span id="confirmTime"></span></p>
+                </div>
+                <p>Enviamos um lembrete para seu WhatsApp.</p>
+                <button type="button" onclick="location.reload()">Fazer Novo Agendamento</button>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<script>
+    // --- JavaScript: Lógica do Sistema ---
+
+    let selectedTime = null;
+
+    // Função para mudar os passos do formulário
+    function nextStep(step) {
+        // Validação simples antes de avançar
+        if (step === 2 && document.getElementById('service').value === "") {
+            alert("Por favor, selecione um serviço.");
+            return;
+        }
+
+        // Esconde todos os passos
+        document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+        // Mostra o passo atual
+        document.getElementById('step' + step).classList.add('active');
+    }
+
+    // Lógica de выборa de data e geração de horários
+    const dateInput = document.getElementById('date');
+    const timeSlotsContainer = document.getElementById('timeSlots');
+
+    dateInput.addEventListener('change', function() {
+        const selectedDate = new Date(this.value);
+        const today = new Date();
+        
+        // Impede datas passadas
+        if (selectedDate < today.setHours(0,0,0,0)) {
+            alert("Não é possível agendar em datas passadas.");
+            this.value = "";
+            return;
+        }
+
+        generateTimeSlots();
+    });
+
+    function generateTimeSlots() {
+        timeSlotsContainer.innerHTML = ''; // Limpa horários antigos
+        selectedTime = null;
+        document.getElementById('btnStep2').disabled = true;
+        document.getElementById('selectedTimeDisplay').innerText = "";
+
+        const startHour = 9; // 9 da manhã
+        const endHour = 18;  // 6 da tarde
+
+        for (let i = startHour; i < endHour; i++) {
+            // Cria opções de 30 em 30 minutos
+            [0, 30].forEach(min => {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                const timeString = `${i.toString().padStart(2, '0')}:${min.toString().padStart(2, '0')}`;
+                btn.innerText = timeString;
+                btn.className = 'slot-btn';
+                
+                // Simular que alguns horários estão ocupados (Aleatório)
+                // Em um sistema real, isso viria do banco de dados
+                if (Math.random() < 0.3) { // 30% de chance de ocupado
+                    btn.disabled = true;
+                    btn.title = "Ocupado";
+                }
+
+                btn.onclick = () => selectTime(btn, timeString);
+                timeSlotsContainer.appendChild(btn);
+            });
+        }
+    }
+
+    function selectTime(btnElement, time) {
+        // Remove seleção anterior
+        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+        
+        // Seleciona o atual
+        btnElement.classList.add('selected');
+        selectedTime = time;
+        
+        document.getElementById('selectedTimeDisplay').innerText = `Horário selecionado: ${time}`;
+        document.getElementById('btnStep2').disabled = false;
+    }
+
+    // Envio do formulário
+    function submitForm(e) {
+        e.preventDefault(); // Impede recarregamento da página
+
+        // Pegando os valores
+        const service = document.getElementById('service');
+        const serviceText = service.options[service.selectedIndex].text;
+        const date = document.getElementById('date').value;
+        const name = document.getElementById('name').value;
+
+        // Preenchendo a tela de confirmação
+        document.getElementById('confirmName').innerText = name;
+        document.getElementById('confirmService').innerText = serviceText;
+        document.getElementById('confirmDate').innerText = date;
+        document.getElementById('confirmTime').innerText = selectedTime;
+
+        // Vai para o passo 4
+        nextStep(4);
+
+        // Aqui você colocaria o código para enviar os dados ao seu Backend (PHP/Node/Python)
+        console.log("Agendamento enviado:", { name, service: serviceText, date, time: selectedTime });
+    }
+</script>
+
+</body>
+</html>
